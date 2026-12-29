@@ -177,6 +177,15 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:
 #num{height:42px;display:flex;align-items:center}
 }
 </style>
+<style>.recorte{position:relative;overflow:hidden;box-shadow:0 1px 4px #0004}
+.entero{position:absolute}
+.obra.alfa .recorte{box-shadow:none}
+.obra .recorte img{box-shadow:none}
+.lienzo>.corte{position:absolute;z-index:9;width:44px;height:14px;min-height:0;padding:0;border-radius:7px;background:#f2b84b;border:2px solid #fff;touch-action:none}
+.lienzo>.corte::after{content:"";position:absolute;inset:-12px -4px}
+#toast{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:3000;background:#f3f1e8;color:#1f3b34;font:700 13px Karla,sans-serif;padding:8px 14px;border-radius:8px;white-space:nowrap;pointer-events:none}
+#toast[hidden]{display:none}
+</style>
 </head>
 <body>
 <div id="luz" class="sombra" aria-hidden="true"><div class="ventana"></div></div>
@@ -203,7 +212,11 @@ const el=(t,c)=>{const d=document.createElement(t);if(c)d.className=c;return d};
 function colocar(d,o){d.style.left=o.x*100+'%';d.style.top=o.y*100+'%';d.style.width=o.w*100+'%';d.style.transform=`translate(-50%,-50%) rotate(${o.rot||0}deg)`}
 function ajustar(d,o){const f=o.foil;d.style.left=f.x+'%';d.style.top=f.y+'%';d.style.width=f.s+'%';d.style.transform=`rotate(${f.rot||0}deg)`}
 function capa(o){const d=el('div','foil '+o.foil.m),u=`url("${o.foil.src}")`;d.style.webkitMaskImage=u;d.style.maskImage=u;d.style.backgroundImage=u;d.style.setProperty('--op',o.foil.op??.9);d.style.setProperty('--br',o.foil.br??.7);d.style.aspectRatio=1/o.foil.r;ajustar(d,o);return d}
-function obra(o){const d=el('div',o.t?'obra alfa':'obra'),img=new Image(),p=el('div','pie');img.src=o.src;img.alt=o.pie||'Obra';p.textContent=o.pie;d.append(img);if(o.foil)d.append(capa(o));d.append(p);colocar(d,o);return d}
+const vis=o=>{const [l,t,r,b]=o.c||[0,0,0,0];return {l,t,w:1-l-r,h:1-t-b}};
+function encuadrar(d,o){const v=vis(o),c=d.querySelector('.recorte'),i=c.firstChild;c.style.aspectRatio=v.w/(o.r*v.h);
+  i.style.width=100/v.w+'%';i.style.left=-100*v.l/v.w+'%';i.style.top=-100*v.t/v.h+'%'}
+function obra(o){const d=el('div',o.t?'obra alfa':'obra'),c=el('div','recorte'),n=el('div','entero'),img=new Image(),p=el('div','pie');img.src=o.src;img.alt=o.pie||'Obra';p.textContent=o.pie;
+  n.append(img);if(o.foil)n.append(capa(o));c.append(n);d.append(c,p);colocar(d,o);encuadrar(d,o);return d}
 function deco(lista){const d=el('div','deco');d.append(...lista.map(obra));return d}
 function cara(tipo,k){
   const d=el('div','cara');
@@ -353,6 +366,37 @@ function arrastrar(e,mover){
   t.onpointerup=t.onpointercancel=()=>{t.onpointermove=t.onpointerup=t.onpointercancel=null;guardar()};
 }
 const limitar=(v,a,b)=>Math.max(a,Math.min(b,v));
+let ultimo={},recortando=null,relojT;
+function decir(t){let a=$('toast');if(!a){a=el('div');a.id='toast';a.setAttribute('role','status');document.body.append(a)}a.textContent=t;a.hidden=false;clearTimeout(relojT);relojT=setTimeout(()=>a.hidden=true,2600)}
+function capas(e,d,o,lista,marco){
+  const x=o.x,y=o.y,x0=e.clientX,y0=e.clientY,i0=lista.indexOf(o);let modo=false,movido=0,destino=i0,alto=0;
+  const reloj=setTimeout(()=>{if(movido<8&&lista.length>1){modo=true;o.x=x;o.y=y;colocar(d,o);alto=1;navigator.vibrate?.(30);decir('Desliza arriba para traer al frente, abajo para enviar atrás.')}},450);
+  const m=marco.getBoundingClientRect();
+  arrastrar(e,(dx,dy)=>{movido=Math.max(movido,Math.hypot(dx*m.width,dy*m.height));
+    if(modo){destino=limitar(i0+Math.round(-dy*m.height/35),0,lista.length-1);decir(`Capa ${destino+1} de ${lista.length}`);return}
+    if(movido>=8)clearTimeout(reloj);
+    o.x=limitar(x+dx,0,1);o.y=limitar(y+dy,0,1);colocar(d,o);marco.dispatchEvent(new Event('ubicar'))});
+  const fin0=d.onpointerup;
+  d.onpointerup=d.onpointercancel=ev=>{clearTimeout(reloj);fin0(ev);if(modo&&destino!==i0){lista.splice(i0,1);lista.splice(destino,0,o);guardar();construir()}};
+}
+function recortes(marco,d,o){
+  marco.querySelectorAll(':scope>.asa,:scope>.gira,:scope>.equis,:scope>.corte').forEach(n=>n.remove());
+  const barras=[0,1,2,3].map(k=>{const h=el('button','corte');h.setAttribute('aria-label','Recortar borde '+['izquierdo','superior','derecho','inferior'][k]);marco.append(h);return h});
+  const ubicar=()=>{const c=d.getBoundingClientRect(),m=marco.getBoundingClientRect(),a=(o.rot||0)*Math.PI/180,w=d.offsetWidth/2,h=d.querySelector('.recorte').offsetHeight/2;
+    [[-w,0],[0,-h],[w,0],[0,h]].forEach(([x,y],k)=>{const b=barras[k];
+      b.style.left=limitar(c.left+c.width/2-m.left+x*Math.cos(a)-y*Math.sin(a),14,m.width-14)+'px';
+      b.style.top=limitar(c.top+c.height/2-m.top+x*Math.sin(a)+y*Math.cos(a),14,m.height-14)+'px';
+      b.style.transform=`translate(-50%,-50%) rotate(${(o.rot||0)+(k%2?0:90)}deg)`})};
+  barras.forEach((b,k)=>b.onpointerdown=e=>{
+    const c0=[...(o.c||[0,0,0,0])],v=vis(o),m=marco.getBoundingClientRect(),a=(o.rot||0)*Math.PI/180,w0=o.w,x0=o.x,y0=o.y,F=o.w*m.width/v.w,H=F*o.r;
+    arrastrar(e,(dx,dy)=>{const X=dx*m.width,Y=dy*m.height,local=k%2?-X*Math.sin(a)+Y*Math.cos(a):X*Math.cos(a)+Y*Math.sin(a),signo=k<2?1:-1,c=[...c0];
+      c[k]=limitar(c0[k]+signo*local/(k%2?H:F),0,.9-c0[(k+2)%4]);o.c=c;o.w=w0*vis(o).w/v.w;
+      const paso=signo*(c[k]-c0[k])*(k%2?H:F)/2,sx=k%2?0:paso,sy=k%2?paso:0;
+      o.x=x0+(sx*Math.cos(a)-sy*Math.sin(a))/m.width;o.y=y0+(sx*Math.sin(a)+sy*Math.cos(a))/m.height;
+      colocar(d,o);encuadrar(d,o);ubicar()})});
+  marco.addEventListener('ubicar',ubicar);
+  ubicar();
+}
 function editables(marco,lista){
   marco.oncontextmenu=e=>e.preventDefault();
   marco.onpointerdown=e=>{if(e.target===marco&&(sel||grupo.size)){sel=null;grupo.clear();mesa()}};
@@ -377,8 +421,13 @@ function editables(marco,lista){
         x.onpointerdown=e=>e.stopPropagation();
         x.onclick=()=>{if(x.textContent==='✕'){x.textContent='¿Borrar?';return}lista.splice(lista.indexOf(o),1);sel=null;guardar();construir()}}
     }
+    if(o===sel&&recortando===o)requestAnimationFrame(()=>recortes(marco,d,o));
     if(grupo.has(o))d.classList.add('sel');
     d.onpointerdown=e=>{
+      const ahora=Date.now(),doble=ultimo.o===o&&ahora-ultimo.t<350;ultimo={o,t:ahora};
+      if(doble){e.preventDefault();ultimo={};grupo.clear();sel=o;ajfoil=null;recortando=recortando===o?null:o;mesa();if(recortando)decir('Recortar: arrastra las barras. Doble toque para terminar.');return}
+      if(recortando&&recortando!==o)recortando=null;
+      if(sel===o&&!recortando&&!grupo.size&&ajfoil!==o){capas(e,d,o,lista,marco);return}
       if(e.ctrlKey||e.metaKey||e.shiftKey){e.preventDefault();if(sel&&lista.includes(sel))grupo.add(sel);grupo.has(o)?grupo.delete(o):grupo.add(o);sel=null;ajfoil=null;mesa();return}
       if(grupo.has(o)){
         const nodos=marco.querySelectorAll(':scope>.obra'),g=[...grupo].map(q=>({q,x:q.x,y:q.y,n:nodos[lista.indexOf(q)]}));
@@ -389,7 +438,7 @@ function editables(marco,lista){
       if(sel!==o){e.preventDefault();sel=o;ajfoil=null;mesa();return}
       const x=o.x,y=o.y;
       if(ajfoil===o&&o.foil){
-        const f=o.foil,fx=f.x,fy=f.y,m=marco.getBoundingClientRect(),a=-(o.rot||0)*Math.PI/180,W=o.w*m.width,capaF=d.querySelector('.foil');
+        const f=o.foil,fx=f.x,fy=f.y,m=marco.getBoundingClientRect(),a=-(o.rot||0)*Math.PI/180,W=o.w*m.width/vis(o).w,capaF=d.querySelector('.foil');
         arrastrar(e,(dx,dy)=>{const X=dx*m.width,Y=dy*m.height;
           f.x=limitar(fx+(X*Math.cos(a)-Y*Math.sin(a))/W*100,-60,60);f.y=limitar(fy+(X*Math.sin(a)+Y*Math.cos(a))/(W*o.r)*100,-60,60);ajustar(capaF,o);marco.dispatchEvent(new Event('ubicar'))});
       }else arrastrar(e,(dx,dy)=>{o.x=limitar(x+dx,0,1);o.y=limitar(y+dy,0,1);colocar(d,o);marco.dispatchEvent(new Event('ubicar'))})};
@@ -462,6 +511,7 @@ function reducir(f){return new Promise((ok,mal)=>{const u=URL.createObjectURL(f)
   img.onerror=mal;img.src=u})}
 async function importar(lista){
   let malas=0;
+  editando=true;grupo.clear();recortando=null;
   for(const f of lista){try{const i=await reducir(f);enPliegoActual(i.src,'',i.r,i.t)}catch(e){malas++}}
   construir();guardar();
   if(malas)$('aviso').textContent=`${malas} archivo(s) no se pudieron abrir. Prueba con JPG o PNG.`;
@@ -475,11 +525,11 @@ $('ant').onclick=()=>flecha(-1);$('sig').onclick=()=>flecha(1);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')ir(1);if(e.key==='ArrowLeft')ir(-1)});
 let x0=null;
 $('libro').addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
-$('libro').addEventListener('touchend',e=>{if(editando||decorando)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40){e.preventDefault();ir(d<0?1:-1)}});
+$('libro').addEventListener('touchend',e=>{if(editando||decorando||pos===0)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40){e.preventDefault();ir(d<0?1:-1)}});
 $('bfoil').onclick=()=>{
   const destino=editando&&sel&&!sel.solo?sel:null;
   const a=el('input');a.type='file';a.accept='image/*';a.multiple=!destino;
-  a.onchange=async()=>{for(const f of [...a.files]){try{const i=await reducir(f),capaF={x:0,y:0,s:100,m:'natural',src:i.src,r:i.r};
+  a.onchange=async()=>{editando=true;recortando=null;for(const f of [...a.files]){try{const i=await reducir(f),capaF={x:0,y:0,s:100,m:'natural',src:i.src,r:i.r};
     if(destino){
       if(!i.t){$('aviso').textContent='Ese archivo no tiene fondo transparente. Exporta la capa de foil como PNG sin fondo.';return}
       destino.foil={...capaF,...destino.foil,src:i.src,r:i.r};
@@ -493,6 +543,7 @@ const num=(v,d)=>Number.isFinite(v)?v:d;
 function limpia(o){
   if(!o||!esImg(o.src))throw 0;
   const q={src:o.src,pie:String(o.pie||''),t:!!o.t,solo:!!o.solo,r:num(o.r,1),x:num(o.x,.5),y:num(o.y,.5),w:num(o.w,.4),rot:num(o.rot,0)};
+  if(Array.isArray(o.c)&&o.c.length===4)q.c=o.c.map(v=>limitar(num(v,0),0,.9));
   if(o.foil){const f=o.foil;if(!esImg(f.src))throw 0;q.foil={src:f.src,r:num(f.r,q.r),x:num(f.x,0),y:num(f.y,0),s:num(f.s,100),rot:num(f.rot,0),m:['natural','oro','plata','cobre','holo'].includes(f.m)?f.m:'natural',op:num(f.op,.9),br:num(f.br,.7)}}
   return q;
 }
@@ -558,6 +609,21 @@ addEventListener('pointermove',e=>{
   $('num').textContent=`Mover a la posición ${t.a+1} de ${cuadernos.length}`;
 });
 addEventListener('pointerup',()=>soltar(true));addEventListener('pointercancel',()=>soltar(false));
+let dedo=null;
+addEventListener('touchstart',e=>{const t=e.touches[0];dedo=pos===0&&!decorando&&e.touches.length===1&&!e.target.closest('input,#editor,#esquina')?{x:t.clientX,y:t.clientY}:null},{passive:true});
+addEventListener('touchend',e=>{
+  if(!dedo||pos!==0||toque?.activo)return;const t=e.changedTouches[0],dx=t.clientX-dedo.x,dy=t.clientY-dedo.y;dedo=null;
+  if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;
+  bloqueo=Date.now()+400;const i=act+(dx<0?1:-1);if(i>=0&&i<cuadernos.length)cambiar(i);
+});
+// inclinación del teléfono
+let base=null,sensor=false;
+function inclinar(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;const x=g.x/9.8,y=g.y/9.8;
+  base??={x,y};base.x+=(x-base.x)*.01;base.y+=(y-base.y)*.01;brillo(.5+(y-base.y)*1.6,.5+(x-base.x)*1.6)}
+addEventListener('click',async()=>{
+  if(sensor||!window.DeviceMotionEvent||!document.querySelector('.foil'))return;sensor=true;
+  try{if(DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')return;addEventListener('devicemotion',inclinar)}catch(e){sensor=false}
+},true);
 addEventListener('click',e=>{if(Date.now()<bloqueo){e.stopPropagation();e.preventDefault()}},true);
 addEventListener('contextmenu',e=>{if(e.target.closest('.escena'))e.preventDefault()});
 // sin zoom ni desplazamiento
