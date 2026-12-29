@@ -227,6 +227,8 @@ body.nombres .barra :is(#obras,#bfoil,#modo,#nuevo,#bportada,#bimg){width:66px}
 .barra #bportada{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%203H5v18h11v-5M8%203v18M13%2014l1-3%206-6%202%202-6%206z%22/%3E%3C/svg%3E")}.barra #bportada.listo{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2012l5%205L20%206%22/%3E%3C/svg%3E")}
 }
 </style>
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&display=swap" rel="stylesheet">
+<style>.vacio{font-family:'Special Elite','Courier New',monospace;font-weight:400;font-size:clamp(12px,1.6vw,19px);line-height:1.6}</style>
 </head>
 <body>
 <div id="luz" class="sombra" aria-hidden="true"><div class="ventana"></div></div>
@@ -492,6 +494,7 @@ function editables(marco,lista){
 const enTapa=()=>pos===0||pos===hojas.length;
 const listaTapa=()=>pos?(cuadernos[act].contra||=[]):(cuadernos[act].portada||=[]);
 function mesa(){
+  $('bimg')?.remove();
   const visibles=decorando&&enTapa()?listaTapa():editando?pliegos[pos-1]||[]:[];
   grupo.forEach(q=>{if(!visibles.includes(q))grupo.delete(q)});
   $('mesaEd')?.remove();$('mesaTapa')?.remove();$('editor').innerHTML='';
@@ -515,7 +518,7 @@ function panelTapa(lista){
   const g=el('div','barra');$('editor').append(g);
   const boton=(t,f)=>{const b=el('button');b.textContent=t;b.onclick=f;g.append(b)};
   boton('Añadir imagen',()=>{const a=el('input');a.type='file';a.accept='image/*';a.multiple=true;a.onchange=()=>imagenTapa([...a.files]);a.click()});
-  Object.assign(g.lastChild,{id:'bimg'});g.lastChild.dataset.n='Imagen';g.lastChild.setAttribute('aria-label','Añadir imagen');
+  Object.assign(g.lastChild,{id:'bimg'});g.lastChild.dataset.n='Imagen';g.lastChild.setAttribute('aria-label','Añadir imagen');if(matchMedia(MOVIL).matches)$('bportada').before(g.lastChild);
   if(!sel||!lista.includes(sel))return;
   const o=sel,cambio=()=>{guardar();construir()};
   boton('Traer al frente',()=>{lista.splice(lista.indexOf(o),1);lista.push(o);cambio()});
