@@ -484,7 +484,7 @@ function panel(lista){
     return;
   }
   const o=sel,inp=el('input');inp.type='text';inp.value=o.pie;inp.placeholder='Pie de la obra';inp.setAttribute('aria-label',inp.placeholder);
-  inp.onchange=()=>{o.pie=inp.value;guardar();construir()};g.append(inp);
+  inp.onchange=()=>{o.pie=inp.value;guardar();construir()};if(!o.foil)g.append(inp);
   boton('Traer al frente',()=>{lista.splice(lista.indexOf(o),1);lista.push(o);cambio()});
   if(!o.foil)return;
   if(!o.solo)boton(ajfoil===o?'Terminar foil':'Ajustar foil',()=>{ajfoil=ajfoil===o?null:o;mesa()});
@@ -617,9 +617,10 @@ addEventListener('touchend',e=>{
   bloqueo=Date.now()+400;const i=act+(dx<0?1:-1);if(i>=0&&i<cuadernos.length)cambiar(i);
 });
 // inclinación del teléfono
-let base=null,sensor=false;
+let base=null,sensor=false,suave={x:0,y:0};
 function inclinar(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null)return;const x=g.x/9.8,y=g.y/9.8;
-  base??={x,y};base.x+=(x-base.x)*.01;base.y+=(y-base.y)*.01;brillo(.5+(y-base.y)*1.6,.5+(x-base.x)*1.6)}
+  base??={x,y};base.x+=(x-base.x)*.01;base.y+=(y-base.y)*.01;suave.x+=((Math.abs(x-base.x)<.02?0:x-base.x)-suave.x)*.06;suave.y+=((Math.abs(y-base.y)<.02?0:y-base.y)-suave.y)*.06;
+  brillo(.5+suave.y*.6,.5+suave.x*.6)}
 addEventListener('click',async()=>{
   if(sensor||!window.DeviceMotionEvent||!document.querySelector('.foil'))return;sensor=true;
   try{if(DeviceMotionEvent.requestPermission&&await DeviceMotionEvent.requestPermission()!=='granted')return;addEventListener('devicemotion',inclinar)}catch(e){sensor=false}
