@@ -186,6 +186,16 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:
 #toast{position:fixed;left:50%;top:8px;transform:translateX(-50%);z-index:3000;background:#f3f1e8;color:#1f3b34;font:700 13px Karla,sans-serif;padding:8px 14px;border-radius:8px;white-space:nowrap;pointer-events:none}
 #toast[hidden]{display:none}
 </style>
+<style>#ver{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%204l13%208-13%208z%22/%3E%3C/svg%3E")}
+body{transition:background-color .8s}
+body.show{background:#050706}
+body.show .barra,body.show .lat,body.show #editor,body.show #aviso,body.show #toast{display:none!important}
+body.show #libro{width:min(96vw,calc((100dvh - 40px)*1.5))!important;min-width:0}
+body.show::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:2002;background:radial-gradient(ellipse at center,transparent 45%,#000b 100%)}
+#show{position:fixed;left:50%;bottom:max(10px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2600;display:flex;gap:8px;align-items:center;background:#111815e6;color:#f3f1e8;padding:6px 10px;border-radius:10px;white-space:nowrap}
+#show[hidden]{display:none}
+#show button{min-width:38px;height:38px}
+</style>
 </head>
 <body>
 <div id="luz" class="sombra" aria-hidden="true"><div class="ventana"></div></div>
@@ -199,7 +209,7 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:
 <div id="editor"></div>
 <div class="barra"><label class="btn">Añadir obras<input type="file" id="archivos" accept="image/*" multiple></label><button id="bfoil">Añadir foil</button><button id="modo">Acomodar obras</button><button id="nuevo">Añadir pliego</button></div>
 <div class="barra"><button id="bportada">Personalizar portada</button></div>
-<div class="barra" id="esquina"><button id="bluz" aria-pressed="true">Apagar luz</button><button id="salir">Salir</button></div>
+<div class="barra" id="esquina"><button id="ver" aria-label="Iniciar slideshow">Slideshow</button><button id="bluz" aria-pressed="true">Apagar luz</button><button id="salir">Salir</button></div>
 <div class="barra" id="respaldo"><button id="exportar">Exportar respaldo</button><button id="importarR">Importar respaldo</button></div>
 <p id="aviso">Arrastra imágenes aquí o usa «Añadir obras». Se guardan solo en este navegador, así que conserva tus fotos originales.</p>
 <script>
@@ -366,7 +376,7 @@ function arrastrar(e,mover){
   t.onpointerup=t.onpointercancel=()=>{t.onpointermove=t.onpointerup=t.onpointercancel=null;guardar()};
 }
 const limitar=(v,a,b)=>Math.max(a,Math.min(b,v));
-let ultimo={},recortando=null,relojT;
+let ultimo={},recortando=null,relojT,presentando=false;
 function decir(t){let a=$('toast');if(!a){a=el('div');a.id='toast';a.setAttribute('role','status');document.body.append(a)}a.textContent=t;a.hidden=false;clearTimeout(relojT);relojT=setTimeout(()=>a.hidden=true,2600)}
 function capas(e,d,o,lista,marco){
   const x=o.x,y=o.y,x0=e.clientX,y0=e.clientY,i0=lista.indexOf(o);let modo=false,movido=0,destino=i0,alto=0;
@@ -525,7 +535,7 @@ $('ant').onclick=()=>flecha(-1);$('sig').onclick=()=>flecha(1);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')ir(1);if(e.key==='ArrowLeft')ir(-1)});
 let x0=null;
 $('libro').addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
-$('libro').addEventListener('touchend',e=>{if(editando||decorando||pos===0)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40){e.preventDefault();ir(d<0?1:-1)}});
+$('libro').addEventListener('touchend',e=>{if(editando||decorando||pos===0||presentando)return;const d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>40){e.preventDefault();ir(d<0?1:-1)}});
 $('bfoil').onclick=()=>{
   const destino=editando&&sel&&!sel.solo?sel:null;
   const a=el('input');a.type='file';a.accept='image/*';a.multiple=!destino;
@@ -590,7 +600,7 @@ function soltar(mover){
 }
 addEventListener('pointerdown',e=>{
   if(toque){soltar(false);return}
-  if(pos!==0||decorando||moviendo||fin)return;
+  if(pos!==0||decorando||moviendo||fin||presentando)return;
   const b=e.target.closest('.gran'),c=e.target.closest('#libro .hoja');if(!b&&!c)return;
   const t=toque={id:e.pointerId,x:e.clientX,y:e.clientY,de:b?+b.dataset.i:act,activo:false};
   t.reloj=setTimeout(()=>{
@@ -610,7 +620,7 @@ addEventListener('pointermove',e=>{
 });
 addEventListener('pointerup',()=>soltar(true));addEventListener('pointercancel',()=>soltar(false));
 let dedo=null;
-addEventListener('touchstart',e=>{const t=e.touches[0];dedo=pos===0&&!decorando&&e.touches.length===1&&!e.target.closest('input,#editor,#esquina')?{x:t.clientX,y:t.clientY}:null},{passive:true});
+addEventListener('touchstart',e=>{const t=e.touches[0];dedo=pos===0&&!decorando&&!presentando&&e.touches.length===1&&!e.target.closest('input,#editor,#esquina')?{x:t.clientX,y:t.clientY}:null},{passive:true});
 addEventListener('touchend',e=>{
   if(!dedo||pos!==0||toque?.activo)return;const t=e.changedTouches[0],dx=t.clientX-dedo.x,dy=t.clientY-dedo.y;dedo=null;
   if(Math.abs(dx)<40||Math.abs(dx)<Math.abs(dy))return;
@@ -632,6 +642,26 @@ if(matchMedia('(pointer:coarse)').matches){
   ['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
   document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.target.closest('#editor'))e.preventDefault()},{passive:false});
 }
+let relojS,pausado=false,segundos=4,despierto=null,oculta;
+try{segundos=+localStorage.getItem('segundos')||4}catch(e){}
+const barraS=el('div');barraS.id='show';barraS.hidden=true;document.body.append(barraS);
+const bs=(t,n,f)=>{const b=el('button');b.textContent=t;b.setAttribute('aria-label',n);b.onclick=f;barraS.append(b);return b};
+bs('−','Menos tiempo',()=>tiempo(-1));const etiqueta=el('span');barraS.append(etiqueta);bs('+','Más tiempo',()=>tiempo(1));
+const bpausa=bs('Pausa','Pausar o continuar',()=>pausar(!pausado));bs('Salir','Salir del slideshow',()=>terminarShow());
+function mostrar(){barraS.hidden=false;etiqueta.textContent=segundos+' s';bpausa.textContent=pausado?'Continuar':'Pausa';clearTimeout(oculta);if(!pausado)oculta=setTimeout(()=>barraS.hidden=true,3000)}
+function programar(){clearTimeout(relojS);if(!presentando||pausado)return;
+  relojS=setTimeout(()=>{if(pos<hojas.length){ir(1);programar()}else{pausado=true;mostrar()}},segundos*1000)}
+function tiempo(d){segundos=limitar(segundos+d,2,20);try{localStorage.setItem('segundos',segundos)}catch(e){}mostrar();programar()}
+function pausar(v){pausado=v;if(!v&&pos===hojas.length){pos=0;construir()}mostrar();programar()}
+async function despertar(){try{despierto=await navigator.wakeLock?.request('screen')}catch(e){}}
+function terminarShow(){presentando=false;clearTimeout(relojS);barraS.hidden=true;document.body.classList.remove('show');despierto?.release().catch(()=>{});construir()}
+$('ver').onclick=()=>{
+  if(moviendo)return;
+  presentando=true;pausado=false;editando=decorando=false;sel=recortando=null;grupo.clear();$('titulo').blur();
+  document.body.classList.add('show');pos=0;construir();despertar();mostrar();programar();
+};
+addEventListener('click',e=>{if(!presentando||e.target.closest('#show,#ver'))return;e.stopPropagation();e.preventDefault();pausar(!pausado)},true);
+document.addEventListener('visibilitychange',()=>{if(presentando&&!document.hidden)despertar()});
 $('bportada').onclick=()=>{decorando=!decorando;sel=null;construir()};
 $('nuevo').onclick=()=>{pliegos.push([]);pos=pliegos.length;sel=null;guardar();construir()};
 matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(()=>{if(hojas.length&&!moviendo)construir()},300));
