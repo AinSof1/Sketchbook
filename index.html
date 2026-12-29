@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Mi sketchbook</title>
 <meta name="claude:search" content="Un cuaderno de bocetos digital para importar fotos de dibujos y obras, verlas a doble página y pasar las hojas. Funciona como un portafolio en forma de libro, con cubierta kraft y pies de foto, varios cuadernos; cada obra se puede mover y escalar, incluso a doble página.">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Karla:wght@400;700&display=swap" rel="stylesheet">
@@ -161,6 +161,22 @@ body:has(.lienzo) #editor{position:fixed;top:5px;left:50%;transform:translateX(-
 #editor input[type=range]{width:80px}
 }
 </style>
+<style>.escena{animation:none!important}
+.hoja.vuelta>.frente::after{display:none}
+.cara.tapa::after,.cara.trasera::after{-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.cara.trasera::after{content:"";position:absolute;inset:0;background:inherit;clip-path:polygon(11.55% 0,16.5% 0,15.45% 100%,10.5% 100%);z-index:3;pointer-events:none}
+#mesaTapa.trasera{left:0;border-radius:8px 0 0 8px}
+.escena,.tapita{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.tapita.arrastre{position:fixed!important;width:96px;margin:0;transform:translate(-50%,-50%) rotate(-4deg);z-index:1900;pointer-events:none;box-shadow:0 14px 28px #0009}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:600px){
+html,body{position:fixed;inset:0;width:100%;overflow:hidden;overscroll-behavior:none;touch-action:none}
+#editor{touch-action:pan-x}
+#ant,.barra #ant,#sig,.barra #sig{background:transparent;color:var(--texto);font-size:28px;width:38px}
+#ant:disabled,#sig:disabled{opacity:.25}
+#num,#esquina{bottom:max(12px,env(safe-area-inset-bottom))}
+#num{height:42px;display:flex;align-items:center}
+}
+</style>
 </head>
 <body>
 <div id="luz" class="sombra" aria-hidden="true"><div class="ventana"></div></div>
@@ -192,7 +208,7 @@ function deco(lista){const d=el('div','deco');d.append(...lista.map(obra));retur
 function cara(tipo,k){
   const d=el('div','cara');
   if(tipo==='tapa'){d.classList.add('kraft','tapa');d.append(deco(cuadernos[act].portada||[]))}
-  else if(tipo==='contra'){d.classList.add('kraft','trasera')}
+  else if(tipo==='contra'){d.classList.add('kraft','trasera');d.append(deco(cuadernos[act].contra||[]))}
   else{const p=el('div','pliego');p.append(...pliegos[k].map(obra));
     if(k===0&&!pliegos.some(x=>x.length)){const v=el('p','vacio');v.textContent='Este cuaderno espera tu primer boceto. Pulsa «Añadir obras».';p.append(v)}
     d.append(p)}
@@ -217,8 +233,8 @@ function usar(i){fin?.();act=i;pliegos=cuadernos[i].pliegos;$('titulo').value=cu
 let moviendo=false;
 async function deslizar(i){
   const esc=document.querySelector('.escena'),l=$('libro'),W=esc.clientWidth,bw=l.offsetWidth/2,h=l.offsetHeight,antes=act;
-  const M=medidas();const lugar=k=>{const e=k?M.e:1,w=bw*e;let x=W/2-bw/2;
-    if(k>0)x=W/2+bw*(M.ini+(k-1)*M.sep);if(k<0)x=W/2-bw*(M.ini-(k+1)*M.sep)-w;
+  const M=medidas();const lugar=k=>{const q=Math.min(Math.abs(k),M.e.length-1),e=M.e[q],w=bw*e;let x=W/2-bw/2;
+    if(k>0)x=W/2+bw*M.o[q];if(k<0)x=W/2-bw*M.o[q]-w;
     return {transform:`translate(${x}px,${l.offsetTop+(h-h*e)/2}px) scale(${e})`,filter:`brightness(${k?.8:1})`}};
   const copias=[];
   for(let j=Math.max(0,Math.min(antes,i)-M.n);j<=Math.min(cuadernos.length-1,Math.max(antes,i)+M.n);j++){
@@ -237,18 +253,19 @@ async function cambiar(i){
 }
 const nombre=i=>(i===act?$('titulo').value:cuadernos[i].titulo)||'Cuaderno '+(i+1);
 const MOVIL='(pointer:coarse) and (orientation:landscape) and (max-height:600px)';
-const medidas=()=>matchMedia(MOVIL).matches?{n:2,e:.5,ini:.7,sep:.6}:{n:1,e:.63,ini:.75,sep:1};
+const medidas=()=>matchMedia(MOVIL).matches?{n:2,e:[1,.7,.55,.45],o:[0,.91,1.78,2.6]}:{n:1,e:[1,.63,.55],o:[0,.75,1.75]};
 function estantes(){
   const iz=$('izq'),de=$('der');iz.innerHTML=de.innerHTML='';
+  document.querySelectorAll('.lat.extra').forEach(x=>x.remove());
   if(pos!==0)return;
   [iz,de].forEach(c=>c.removeAttribute('style'));
   document.querySelectorAll('.lat.extra').forEach(x=>x.remove());
-  const {n:lados,e,ini,sep}=medidas(),bw=$('libro').offsetWidth/2;
+  const {n:lados,e,o}=medidas(),bw=$('libro').offsetWidth/2;
   for(let k=-lados;k<=lados;k++){
     const i=act+k;if(!k||i<0||i>=cuadernos.length)continue;
     let c=k<0?iz:de;if(Math.abs(k)===2){c=el('div','lat extra');document.querySelector('.escena').append(c)}
-    const bt=el('button','gran'),t=el('span','tapita');t.append(deco(cuadernos[i].portada||[]));bt.append(t);bt.title=nombre(i);bt.setAttribute('aria-label','Abrir cuaderno '+nombre(i));bt.onclick=()=>cambiar(i);
-    c.style.width=bw*e+'px';c.style[k>0?'left':'right']=`calc(50% + ${bw*(ini+(Math.abs(k)-1)*sep)}px)`;c.style[k>0?'right':'left']='auto';c.append(bt);
+    const bt=el('button','gran'),t=el('span','tapita');t.append(deco(cuadernos[i].portada||[]));bt.append(t);bt.title=nombre(i);bt.dataset.i=i;bt.setAttribute('aria-label','Abrir cuaderno '+nombre(i));bt.onclick=()=>cambiar(i);
+    c.style.width=bw*e[Math.abs(k)]+'px';c.style[k>0?'left':'right']=`calc(50% + ${bw*o[Math.abs(k)]}px)`;c.style[k>0?'right':'left']='auto';c.append(bt);
   }
   const mas=el('button','mas');mas.textContent='+';mas.setAttribute('aria-label','Añadir un cuaderno nuevo');
   mas.onclick=()=>{cuadernos.push({pliegos:[[],[],[]],titulo:''});guardar();pintar();
@@ -259,7 +276,7 @@ let porBorrar=false;
 function papelera(){const b=$('borrar');porBorrar=false;b.innerHTML=bote;b.hidden=pos!==0;b.disabled=cuadernos.length<2}
 function pintar(){
   const n=hojas.length;
-  hojas.forEach((h,i)=>{h.style.transform=i<pos?'rotateY(-180deg)':'none';h.style.zIndex=z(h)});
+  hojas.forEach((h,i)=>{h.classList.toggle('vuelta',i<pos);h.style.transform=i<pos?'rotateY(-180deg)':'none';h.style.zIndex=z(h)});
   $('libro').style.transform=`translateX(${pos===0?-25:pos===n?25:0}%)`;
   $('ant').disabled=pos===(editando?1:0);$('sig').disabled=pos===(editando?n-1:n);
   $('num').textContent=pos===0?`${nombre(act)} (${act+1} de ${cuadernos.length})`:pos===n?'Contracubierta':`Pliego ${pos} de ${n-1}`;
@@ -267,7 +284,7 @@ function pintar(){
   $('modo').textContent=editando?'Terminar de acomodar':'Acomodar obras';
   const abierto=pos>0&&pos<n;
   [$('archivos').parentElement,$('bfoil'),$('modo'),$('nuevo')].forEach(b=>b.hidden=!abierto);
-  $('bportada').hidden=pos!==0;$('bportada').textContent=decorando?'Terminar portada':'Personalizar portada';
+  $('bportada').hidden=pos!==0&&pos!==n;const cual=pos?'contraportada':'portada';$('bportada').textContent=(decorando?'Terminar ':'Personalizar ')+cual;
   if(pos===0&&matchMedia(MOVIL).matches){$('ant').disabled=act===0;$('sig').disabled=act===cuadernos.length-1}
   document.querySelector('.escena').classList.toggle('abierto',pos!==0);
   mesa();estantes();papelera();
@@ -308,8 +325,8 @@ function cerrar(){
   fin?.();editando=false;decorando=false;sel=null;
   const antes=pos,n=hojas.length,l=$('libro');pos=0;pintar();
   if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  const abrir=(h,i)=>{h.style.transform='rotateY(-180deg)';h.style.zIndex=i};
-  const bajar=h=>{h.style.transform='none';h.style.zIndex=z(h)};
+  const abrir=(h,i)=>{h.classList.add('vuelta');h.style.transform='rotateY(-180deg)';h.style.zIndex=i};
+  const bajar=h=>{h.classList.remove('vuelta');h.style.transform='none';h.style.zIndex=z(h)};
   hojas.slice(0,antes).forEach(abrir);l.style.transform=`translateX(${antes===n?25:0}%)`;
   const turno=[];for(let i=antes-1;i>0&&turno.length<6;i--)turno.push(i);turno.push(0);
   const relojes=[],cierres=[];
@@ -379,13 +396,15 @@ function editables(marco,lista){
     marco.append(d);
   });
 }
+const enTapa=()=>pos===0||pos===hojas.length;
+const listaTapa=()=>pos?(cuadernos[act].contra||=[]):(cuadernos[act].portada||=[]);
 function mesa(){
-  const visibles=decorando&&pos===0?cuadernos[act].portada||[]:editando?pliegos[pos-1]||[]:[];
+  const visibles=decorando&&enTapa()?listaTapa():editando?pliegos[pos-1]||[]:[];
   grupo.forEach(q=>{if(!visibles.includes(q))grupo.delete(q)});
   $('mesaEd')?.remove();$('mesaTapa')?.remove();$('editor').innerHTML='';
-  document.querySelector('.escena').classList.toggle('decorando',decorando&&pos===0);
-  if(decorando&&pos===0){
-    const lista=cuadernos[act].portada||=[],c=el('div','cara tapa'),m=el('div','deco lienzo');c.id='mesaTapa';
+  document.querySelector('.escena').classList.toggle('decorando',decorando&&enTapa());
+  if(decorando&&enTapa()){
+    const lista=listaTapa(),c=el('div',pos?'cara trasera':'cara tapa'),m=el('div','deco lienzo');c.id='mesaTapa';
     editables(m,lista);c.append(m);$('libro').append(c);panelTapa(lista);return;
   }
   if(!editando)return;
@@ -393,7 +412,7 @@ function mesa(){
   editables(m,lista);$('libro').append(m);panel(lista);
 }
 function imagenTapa(archivos){
-  const lista=cuadernos[act].portada||=[];
+  const lista=listaTapa();
   (async()=>{for(const f of archivos){try{const i=await reducir(f),o={src:i.src,t:i.t,r:i.r,pie:'',x:.45,y:.45,w:Math.min(.6,.7/i.r)};lista.push(o);sel=o}
     catch(e){$('aviso').textContent='No se pudo abrir un archivo. Prueba con JPG o PNG.'}}
     decorando=true;guardar();construir()})();
@@ -449,7 +468,7 @@ async function importar(lista){
 }
 $('archivos').onchange=e=>{importar([...e.target.files]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();(pos===0?imagenTapa:importar)([...e.dataTransfer.files])});
+addEventListener('drop',e=>{e.preventDefault();(enTapa()?imagenTapa:importar)([...e.dataTransfer.files])});
 $('titulo').onchange=()=>{guardar();pintar()};
 const flecha=d=>{if(pos===0&&matchMedia(MOVIL).matches){const i=act+d;if(i>=0&&i<cuadernos.length)cambiar(i)}else ir(d)};
 $('ant').onclick=()=>flecha(-1);$('sig').onclick=()=>flecha(1);
@@ -493,7 +512,7 @@ $('importarR').onclick=()=>{
   const a=el('input');a.type='file';a.accept='.json,application/json';
   a.onchange=async()=>{try{
     const d=JSON.parse(await a.files[0].text());if(d.app!=='sketchbook'||!d.cuadernos.length)throw 0;
-    const nuevos=d.cuadernos.map(c=>({titulo:String(c.titulo||''),pliegos:c.pliegos.map(x=>x.map(limpia)),portada:(c.portada||[]).map(limpia)}));
+    const nuevos=d.cuadernos.map(c=>({titulo:String(c.titulo||''),pliegos:c.pliegos.map(x=>x.map(limpia)),portada:(c.portada||[]).map(limpia),contra:(c.contra||[]).map(limpia)}));
     guardar();
     cuadernos=cuadernos.filter(c=>c.titulo||(c.portada||[]).length||c.pliegos.some(x=>x.length));
     const primero=cuadernos.length;cuadernos.push(...nuevos);usar(primero);guardar();construir();
@@ -510,6 +529,42 @@ $('borrar').onclick=()=>{
   cuadernos.splice(act,1);usar(Math.max(0,act-1));guardar();construir();
 };
 $('borrar').onblur=papelera;
+let toque=null,bloqueo=0;
+function soltar(mover){
+  if(!toque)return;const t=toque;toque=null;clearTimeout(t.reloj);
+  if(!t.activo)return;
+  bloqueo=Date.now()+500;t.copia.remove();$('num').textContent=t.texto;
+  if(mover&&t.a!==t.de){guardar();const [c]=cuadernos.splice(t.de,1);cuadernos.splice(t.a,0,c);usar(t.a);guardar()}
+  construir();
+}
+addEventListener('pointerdown',e=>{
+  if(toque){soltar(false);return}
+  if(pos!==0||decorando||moviendo||fin)return;
+  const b=e.target.closest('.gran'),c=e.target.closest('#libro .hoja');if(!b&&!c)return;
+  const t=toque={id:e.pointerId,x:e.clientX,y:e.clientY,de:b?+b.dataset.i:act,activo:false};
+  t.reloj=setTimeout(()=>{
+    t.activo=true;t.a=t.de;t.texto=$('num').textContent;
+    const g=t.copia=el('span','tapita arrastre');g.append(deco(cuadernos[t.de].portada||[]));
+    g.style.left=t.x+'px';g.style.top=t.y+'px';document.body.append(g);navigator.vibrate?.(30);
+    $('num').textContent=`Mover a la posición ${t.de+1} de ${cuadernos.length}`;
+  },450);
+});
+addEventListener('pointermove',e=>{
+  const t=toque;if(!t||e.pointerId!==t.id)return;
+  if(!t.activo){if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>10)soltar(false);return}
+  t.copia.style.left=e.clientX+'px';t.copia.style.top=e.clientY+'px';
+  const paso=Math.max(60,$('libro').offsetWidth*.22);
+  t.a=limitar(t.de+Math.round((e.clientX-t.x)/paso),0,cuadernos.length-1);
+  $('num').textContent=`Mover a la posición ${t.a+1} de ${cuadernos.length}`;
+});
+addEventListener('pointerup',()=>soltar(true));addEventListener('pointercancel',()=>soltar(false));
+addEventListener('click',e=>{if(Date.now()<bloqueo){e.stopPropagation();e.preventDefault()}},true);
+addEventListener('contextmenu',e=>{if(e.target.closest('.escena'))e.preventDefault()});
+// sin zoom ni desplazamiento
+if(matchMedia('(pointer:coarse)').matches){
+  ['gesturestart','gesturechange','dblclick'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+  document.addEventListener('touchmove',e=>{if(e.touches.length>1||!e.target.closest('#editor'))e.preventDefault()},{passive:false});
+}
 $('bportada').onclick=()=>{decorando=!decorando;sel=null;construir()};
 $('nuevo').onclick=()=>{pliegos.push([]);pos=pliegos.length;sel=null;guardar();construir()};
 matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(()=>{if(hojas.length&&!moviendo)construir()},300));
