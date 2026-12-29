@@ -216,6 +216,17 @@ body.ajustando .escena{translate:-95px 0}
 #mesaEd .mitad.izq{left:0!important;right:auto!important}
 #mesaEd .mitad.der{left:50%!important;right:auto!important}
 </style>
+<style>@media (pointer:coarse) and (orientation:landscape) and (max-height:600px){
+.barra #obras,.barra #bfoil,.barra #modo,.barra #nuevo,.barra #bportada,.barra #bimg{font-size:0;background:transparent;color:var(--texto);width:58px;height:40px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.barra #obras::before,.barra #bfoil::before,.barra #modo::before,.barra #nuevo::before,.barra #bportada::before,.barra #bimg::before{content:"";flex:none;width:25px;height:25px;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+body.nombres .barra #obras::after,.barra #bfoil::after,.barra #modo::after,.barra #nuevo::after,.barra #bportada::after,.barra #bimg::after{content:attr(data-n);font-size:9px;line-height:1.1;white-space:nowrap}
+body.nombres .barra :is(#obras,#bfoil,#modo,#nuevo,#bportada,#bimg){width:66px}
+.barra #obras[hidden],.barra #bfoil[hidden],.barra #modo[hidden],.barra #nuevo[hidden],.barra #bportada[hidden]{display:none}
+.barra #obras{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M13%204H4v16h16v-9M4%2017l5-5%205%205%202-2%204%204M18%202v6M15%205h6%22/%3E%3C/svg%3E")}.barra #bimg{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M13%204H4v16h16v-9M4%2017l5-5%205%205%202-2%204%204M18%202v6M15%205h6%22/%3E%3C/svg%3E")}.barra #bfoil{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M10%204c1%205%202%206%207%208-5%202-6%203-7%208-1-5-2-6-7-8%205-2%206-3%207-8zM19%202v6M16%205h6%22/%3E%3C/svg%3E");color:#e8c45a}
+.barra #modo{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%203v18M3%2012h18M9%206l3-3%203%203M9%2018l3%203%203-3M6%209l-3%203%203%203M18%209l3%203-3%203%22/%3E%3C/svg%3E")}.barra #modo.listo{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2012l5%205L20%206%22/%3E%3C/svg%3E")}.barra #nuevo{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M11%207C8%204%205%204%202%205v13c3-1%206-1%209%202zM11%2020c3-3%206-3%209-2v-6M19%202v7M15.5%205.5h7%22/%3E%3C/svg%3E")}
+.barra #bportada{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14%203H5v18h11v-5M8%203v18M13%2014l1-3%206-6%202%202-6%206z%22/%3E%3C/svg%3E")}.barra #bportada.listo{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%2012l5%205L20%206%22/%3E%3C/svg%3E")}
+}
+</style>
 </head>
 <body>
 <div id="luz" class="sombra" aria-hidden="true"><div class="ventana"></div></div>
@@ -227,8 +238,8 @@ body.ajustando .escena{translate:-95px 0}
 <div class="escena"><div class="lat" id="izq"></div><main id="libro" aria-label="Cuaderno"></main><div class="lat" id="der"></div></div>
 <div class="barra"><button id="ant" aria-label="Página anterior">←</button><span id="num" aria-live="polite"></span><button id="sig" aria-label="Página siguiente">→</button></div>
 <div id="editor"></div>
-<div class="barra"><label class="btn">Añadir obras<input type="file" id="archivos" accept="image/*" multiple></label><button id="bfoil">Añadir foil</button><button id="modo">Acomodar obras</button><button id="nuevo">Añadir pliego</button></div>
-<div class="barra"><button id="bportada">Personalizar portada</button></div>
+<div class="barra"><label class="btn" id="obras" data-n="Obras">Añadir obras<input type="file" id="archivos" accept="image/*" multiple></label><button id="bfoil" data-n="Foil" aria-label="Añadir foil">Añadir foil</button><button id="modo" data-n="Acomodar" aria-label="Acomodar obras">Acomodar obras</button><button id="nuevo" data-n="Pliego" aria-label="Añadir pliego">Añadir pliego</button></div>
+<div class="barra"><button id="bportada" data-n="Portada" aria-label="Personalizar tapa">Personalizar portada</button></div>
 <div class="barra" id="esquina"><button id="ajuste" aria-label="Ajustes del papel">Ajustes</button><button id="ver" aria-label="Iniciar slideshow">Slideshow</button><button id="bluz" aria-pressed="true">Apagar luz</button><button id="salir">Salir</button></div>
 <div class="barra" id="respaldo"><button id="exportar">Exportar respaldo</button><button id="importarR">Importar respaldo</button></div>
 <p id="aviso">Arrastra imágenes aquí o usa «Añadir obras». Se guardan solo en este navegador, así que conserva tus fotos originales.</p>
@@ -331,6 +342,8 @@ function pintar(){
   if(pos===0&&matchMedia(MOVIL).matches){$('ant').disabled=act===0;$('sig').disabled=act===cuadernos.length-1}
   document.querySelector('.escena').classList.toggle('abierto',pos!==0);
   const puede=pos>0&&pos<n;$('ajuste').hidden=!puede;if(!puede)cerrarAjustes();else if(!$('ajustes').hidden)panelPapel();
+  const m=$('modo'),bp=$('bportada');m.classList.toggle('listo',editando);m.dataset.n=editando?'Listo':'Acomodar';m.setAttribute('aria-label',editando?'Terminar de acomodar':'Acomodar obras');
+  bp.classList.toggle('listo',decorando);bp.dataset.n=decorando?'Listo':pos?'Contraportada':'Portada';bp.setAttribute('aria-label',bp.textContent);
   mesa();estantes();papelera();
 }
 let fin=null;
@@ -502,6 +515,7 @@ function panelTapa(lista){
   const g=el('div','barra');$('editor').append(g);
   const boton=(t,f)=>{const b=el('button');b.textContent=t;b.onclick=f;g.append(b)};
   boton('Añadir imagen',()=>{const a=el('input');a.type='file';a.accept='image/*';a.multiple=true;a.onchange=()=>imagenTapa([...a.files]);a.click()});
+  Object.assign(g.lastChild,{id:'bimg'});g.lastChild.dataset.n='Imagen';g.lastChild.setAttribute('aria-label','Añadir imagen');
   if(!sel||!lista.includes(sel))return;
   const o=sel,cambio=()=>{guardar();construir()};
   boton('Traer al frente',()=>{lista.splice(lista.indexOf(o),1);lista.push(o);cambio()});
@@ -735,6 +749,12 @@ function panelPapel(){
   dibujar();
 }
 $('ajuste').onclick=()=>{if(!panelA.hidden)return cerrarAjustes();panelA.hidden=false;document.body.classList.add('ajustando');panelPapel()};
+try{const v=+localStorage.getItem('visitas')||0;localStorage.setItem('visitas',v+1);document.body.classList.toggle('nombres',v<3)}catch(e){}
+let relojN;
+addEventListener('pointerdown',e=>{const b=e.target.closest('#obras,#bfoil,#modo,#nuevo,#bportada,#bimg,#ajuste,#ver,#bluz,#salir');if(!b)return;
+  const x=e.clientX,y=e.clientY,fin=v=>{if(v.type==='pointermove'&&Math.hypot(v.clientX-x,v.clientY-y)<10)return;clearTimeout(relojN);['pointerup','pointercancel','pointermove'].forEach(t=>removeEventListener(t,fin))};
+  ['pointerup','pointercancel','pointermove'].forEach(t=>addEventListener(t,fin));
+  relojN=setTimeout(()=>{bloqueo=Date.now()+1500;decir(b.getAttribute('aria-label')||b.textContent.trim())},550)});
 $('bportada').onclick=()=>{decorando=!decorando;sel=null;construir()};
 $('nuevo').onclick=()=>{pliegos.push([]);pos=pliegos.length;sel=null;guardar();construir()};
 matchMedia('(orientation:landscape)').addEventListener('change',()=>setTimeout(()=>{if(hojas.length&&!moviendo)construir()},300));
