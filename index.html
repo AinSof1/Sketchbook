@@ -138,6 +138,29 @@ body{min-height:100dvh;gap:6px;padding:6px max(8px,env(safe-area-inset-right)) 6
 body::after{content:"Gira tu teléfono para abrir tu sketchbook  ↻";position:fixed;inset:0;z-index:9000;display:grid;place-items:center;padding:32px;text-align:center;background:#1a2320;color:#f3f1e8;font:700 20px Karla,sans-serif}
 }
 </style>
+<style>#luz,#sol{transition:opacity .8s ease}
+#luz.apagada,#sol.apagada{opacity:0}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:600px){
+body{--L:min(calc((100dvh - 104px)*1.5),calc(100vw - 200px));--medio:calc(var(--L)/4);gap:6px}
+body:has(.escena.abierto){--medio:calc(var(--L)/2)}
+#libro{width:var(--L)}
+.barra button,.barra .btn{display:inline-flex;align-items:center;justify-content:center;height:38px;margin:0;line-height:1}
+.barra button[hidden],.barra .btn[hidden],#borrar[hidden]{display:none}
+.barra:has(>#ant){display:contents}
+#ant,.barra #ant,#sig,.barra #sig{position:fixed;top:50%;transform:translateY(-50%);z-index:1500;width:34px;height:46px;padding:0}
+#ant{right:calc(50% + var(--medio) + 5px)}
+#sig{left:calc(50% + var(--medio) + 5px)}
+#num{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(18px,env(safe-area-inset-bottom));font-size:13px;z-index:1500;max-width:150px}
+#esquina button,#esquina #bluz,#esquina #salir{background:transparent;color:var(--texto);display:flex;align-items:center;justify-content:center;width:42px;height:42px}
+#esquina button::before{flex:none;width:25px;height:25px}
+#esquina button:disabled{opacity:.35}
+body:has(.lienzo) #borrar,body:has(.lienzo) #titulo{visibility:hidden}
+body:has(.lienzo) #editor{position:fixed;top:5px;left:50%;transform:translateX(-50%);z-index:1600;flex-direction:row;flex-wrap:nowrap;max-width:94vw;overflow-x:auto;white-space:nowrap;gap:8px}
+#editor .barra{flex-wrap:nowrap}
+#editor span{font-size:13px}
+#editor input[type=range]{width:80px}
+}
+</style>
 </head>
 <body>
 <div id="luz" class="sombra" aria-hidden="true"><div class="ventana"></div></div>
@@ -214,7 +237,7 @@ async function cambiar(i){
 }
 const nombre=i=>(i===act?$('titulo').value:cuadernos[i].titulo)||'Cuaderno '+(i+1);
 const MOVIL='(pointer:coarse) and (orientation:landscape) and (max-height:600px)';
-const medidas=()=>matchMedia(MOVIL).matches?{n:2,e:.58,ini:.68,sep:.74}:{n:1,e:.63,ini:.75,sep:1};
+const medidas=()=>matchMedia(MOVIL).matches?{n:2,e:.5,ini:.7,sep:.6}:{n:1,e:.63,ini:.75,sep:1};
 function estantes(){
   const iz=$('izq'),de=$('der');iz.innerHTML=de.innerHTML='';
   if(pos!==0)return;
@@ -245,6 +268,7 @@ function pintar(){
   const abierto=pos>0&&pos<n;
   [$('archivos').parentElement,$('bfoil'),$('modo'),$('nuevo')].forEach(b=>b.hidden=!abierto);
   $('bportada').hidden=pos!==0;$('bportada').textContent=decorando?'Terminar portada':'Personalizar portada';
+  if(pos===0&&matchMedia(MOVIL).matches){$('ant').disabled=act===0;$('sig').disabled=act===cuadernos.length-1}
   document.querySelector('.escena').classList.toggle('abierto',pos!==0);
   mesa();estantes();papelera();
 }
@@ -427,7 +451,8 @@ $('archivos').onchange=e=>{importar([...e.target.files]);e.target.value=''};
 addEventListener('dragover',e=>e.preventDefault());
 addEventListener('drop',e=>{e.preventDefault();(pos===0?imagenTapa:importar)([...e.dataTransfer.files])});
 $('titulo').onchange=()=>{guardar();pintar()};
-$('ant').onclick=()=>ir(-1);$('sig').onclick=()=>ir(1);
+const flecha=d=>{if(pos===0&&matchMedia(MOVIL).matches){const i=act+d;if(i>=0&&i<cuadernos.length)cambiar(i)}else ir(d)};
+$('ant').onclick=()=>flecha(-1);$('sig').onclick=()=>flecha(1);
 addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='ArrowRight')ir(1);if(e.key==='ArrowLeft')ir(-1)});
 let x0=null;
 $('libro').addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
@@ -477,7 +502,7 @@ $('importarR').onclick=()=>{
   a.click();
 };
 $('modo').onclick=()=>{editando=!editando;sel=null;if(editando)pos=limitar(pos,1,pliegos.length);construir()};
-$('bluz').onclick=e=>{const off=!$('luz').hidden;$('luz').hidden=$('sol').hidden=off;e.target.textContent=off?'Encender luz':'Apagar luz';e.target.setAttribute('aria-pressed',!off)};
+$('bluz').onclick=()=>{const off=!$('luz').classList.contains('apagada');['luz','sol'].forEach(k=>$(k).classList.toggle('apagada',off));$('bluz').textContent=off?'Encender luz':'Apagar luz';$('bluz').setAttribute('aria-pressed',!off)};
 $('salir').onclick=cerrar;
 $('borrar').onclick=()=>{
   if(moviendo)return;
