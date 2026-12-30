@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Mi sketchbook</title>
+<title>Foliora</title>
+<meta name="apple-mobile-web-app-title" content="Foliora">
 <meta name="claude:search" content="Un cuaderno de bocetos digital para importar fotos de dibujos y obras, verlas a doble página y pasar las hojas. Funciona como un portafolio en forma de libro, con cubierta kraft y pies de foto, varios cuadernos; cada obra se puede mover y escalar, incluso a doble página.">
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Karla:wght@400;700&display=swap" rel="stylesheet">
 <style>
@@ -233,8 +234,15 @@ body.nombres .barra :is(#obras,#bfoil,#modo,#nuevo,#bportada,#bimg){width:66px}
 <style>.obra .pie{font-family:'Courier Prime','Courier New',monospace;font-weight:400;font-size:1.7cqw}
 body.girando .ventana{animation-play-state:paused}
 @media (pointer:coarse){.lado .foil::after{display:none}.lado .recorte{box-shadow:none}.tira,.lado{will-change:transform}.lado{will-change:auto}}</style>
+<style>#ajustes .accion{min-height:36px;height:auto}
+#intro{position:fixed;inset:0;z-index:8000;display:grid;place-items:center;background:#1a2320;transition:opacity .7s}
+#intro.fuera{opacity:0;pointer-events:none}
+#intro div{width:min(60vw,520px);aspect-ratio:1116/416;background:linear-gradient(110deg,#8a6518,#d4a93c 30%,#fff3b8 48%,#d4a93c 62%,#8a6518);background-size:250% 100%;-webkit-mask:url(logo.png) center/contain no-repeat;mask:url(logo.png) center/contain no-repeat;animation:entra 2.2s ease both}
+@keyframes entra{from{opacity:0;background-position:100% 0;transform:translateY(8px)}35%{opacity:1;transform:none}to{opacity:1;background-position:0 0}}
+@media (prefers-reduced-motion:reduce){#intro div{animation:none}}</style>
 </head>
 <body>
+<div id="intro" role="img" aria-label="Foliora"><div></div></div>
 <div id="luz" class="sombra" aria-hidden="true"><div class="ventana"></div></div>
 <div id="sol" class="sol" style="position:fixed;pointer-events:none;z-index:2001" aria-hidden="true"></div>
 <div class="barra">
@@ -347,7 +355,7 @@ function pintar(){
   $('bportada').hidden=pos!==0&&pos!==n;const cual=pos?'contraportada':'portada';$('bportada').textContent=(decorando?'Terminar ':'Personalizar ')+cual;
   if(pos===0&&matchMedia(MOVIL).matches){$('ant').disabled=act===0;$('sig').disabled=act===cuadernos.length-1}
   document.querySelector('.escena').classList.toggle('abierto',pos!==0);
-  const puede=pos>0&&pos<n;$('ajuste').hidden=!puede;if(!puede)cerrarAjustes();else if(!$('ajustes').hidden)panelPapel();
+  $('ajuste').hidden=false;if(!$('ajustes').hidden)panelPapel();
   const m=$('modo'),bp=$('bportada');m.classList.toggle('listo',editando);m.dataset.n=editando?'Listo':'Acomodar';m.setAttribute('aria-label',editando?'Terminar de acomodar':'Acomodar obras');
   bp.classList.toggle('listo',decorando);bp.dataset.n=decorando?'Listo':pos?'Contraportada':'Portada';bp.setAttribute('aria-label',bp.textContent);
   mesa();estantes();papelera();
@@ -607,15 +615,15 @@ function limpia(o){
 }
 $('exportar').onclick=async()=>{
   guardar();
-  const nombreA='sketchbook-respaldo-'+new Date().toISOString().slice(0,10)+'.json',texto=JSON.stringify({app:'sketchbook',cuadernos});
+  const nombreA='foliora-cuadernos-'+new Date().toISOString().slice(0,10)+'.json',texto=JSON.stringify({app:'sketchbook',cuadernos});
   try{
     const d=window.claude?.use?await window.claude.use('downloads'):null;
     if(d){await d.save({filename:nombreA,data:texto})}
     else{const f=new File([texto],nombreA,{type:'application/json'});
       if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]}))await navigator.share({files:[f]});
       else{const a=el('a');a.href=URL.createObjectURL(f);a.download=nombreA;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}}
-    $('aviso').textContent='Respaldo preparado. Comprueba que el archivo se haya guardado.';
-  }catch(e){$('aviso').textContent='No se guardó el respaldo. Vuelve a intentarlo.'}
+    decir('Cuadernos exportados. Revisa que el archivo se guardó.');
+  }catch(e){decir('No se exportó. Vuelve a intentarlo.')}
 };
 $('importarR').onclick=()=>{
   const a=el('input');a.type='file';a.accept='.json,application/json';
@@ -625,8 +633,8 @@ $('importarR').onclick=()=>{
     guardar();
     cuadernos=cuadernos.filter(c=>c.titulo||(c.portada||[]).length||c.pliegos.some(x=>x.length));
     const primero=cuadernos.length;cuadernos.push(...nuevos);usar(primero);guardar();construir();
-    $('aviso').textContent=`Se importaron ${nuevos.length} cuaderno(s).`;
-  }catch(e){$('aviso').textContent='Ese archivo no es un respaldo válido del sketchbook.'}};
+    decir(`Se importaron ${nuevos.length} cuaderno(s).`);
+  }catch(e){decir('Ese archivo no contiene cuadernos válidos.')}};
   a.click();
 };
 $('modo').onclick=()=>{editando=!editando;sel=null;if(editando)pos=limitar(pos,1,pliegos.length);construir()};
@@ -738,6 +746,10 @@ function panelPapel(){
   if(alcance!=='todo'&&!vale(hojaDe(alcance)))alcance='todo';
   panelA.innerHTML='';const add=(t,c,txt)=>{const e=el(t,c);if(txt)e.textContent=txt;panelA.append(e);return e};
   const x=add('button','cerrarA','✕');x.setAttribute('aria-label','Cerrar ajustes');x.onclick=cerrarAjustes;
+  const seccion=()=>{add('strong','','Exportar e importar cuadernos');
+    add('button','accion','Exportar cuadernos').onclick=()=>$('exportar').onclick();
+    add('button','accion','Importar cuadernos').onclick=()=>$('importarR').onclick();};
+  if(!(pos>0&&pos<hojas.length))return seccion();
   add('strong','', 'Papel');
   const sel2=add('select');sel2.setAttribute('aria-label','Aplicar a');
   [['todo','Todo el cuaderno'],['izq','Hoja izquierda'],['der','Hoja derecha']].forEach(([v,t])=>{const o=new Option(t,v);o.disabled=v!=='todo'&&!vale(hojaDe(v));sel2.add(o)});
@@ -760,8 +772,10 @@ function panelPapel(){
   add('strong','','Textura');const ts=add('div','muestras texturas');
   TEX.forEach(([k,n])=>{const b=el('button'),m=el('span');m.style.background=k?`#cfcac0 url("tex-${k}.jpg") center/300%`:'#cfcac0';m.style.backgroundBlendMode='hard-light';b.append(m,n);b.setAttribute('aria-pressed',actual().t===k);b.onclick=()=>{aplicar({t:k});guardar();panelPapel()};ts.append(b)});
   dibujar();
+  seccion();
 }
 $('ajuste').onclick=()=>{if(!panelA.hidden)return cerrarAjustes();panelA.hidden=false;document.body.classList.add('ajustando');panelPapel()};
+{const i=$('intro'),fuera=()=>{i.classList.add('fuera');setTimeout(()=>i.remove(),700)};i.onclick=fuera;setTimeout(fuera,2400)}
 try{const v=+localStorage.getItem('visitas')||0;localStorage.setItem('visitas',v+1);document.body.classList.toggle('nombres',v<3)}catch(e){}
 let relojN;
 addEventListener('pointerdown',e=>{const b=e.target.closest('#obras,#bfoil,#modo,#nuevo,#bportada,#bimg,#ajuste,#ver,#bluz,#salir');if(!b)return;
